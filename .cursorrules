@@ -1,0 +1,9 @@
+# Cursor Project Rules (Legacy)
+#
+# Primary rules live in: .cursor/rules/source-of-truth.mdc
+# Keep this file minimal; prefer .cursor/rules/*.mdc going forward.
+
+Follow the project Source of Truth:
+- Pinia for state
+- Tailwind utility classes over inline styles (except small CSS variable tokens)
+- Virtual scrolling + server-side pagination/sorting for large datasets

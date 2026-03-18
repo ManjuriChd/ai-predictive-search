@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --ig-bg: #081738;
+  --ig-fg: #e2e2e2;
+  --ig-muted: rgb(226 226 226 / 70%);
+  --ig-border: rgb(226 226 226 / 12%);
+  --ig-card: rgb(255 255 255 / 4%);
+  --ig-card-2: rgb(255 255 255 / 6%);
+  --ig-accent: #6ee7ff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ig-bg: #fff;
+    --ig-fg: #0b1220;
+    --ig-muted: rgb(11 18 32 / 65%);
+    --ig-border: rgb(11 18 32 / 12%);
+    --ig-card: rgb(11 18 32 / 3%);
+    --ig-card-2: rgb(11 18 32 / 5%);
+    --ig-accent: #0ea5e9;
+  }
+}
+
+* {
+  scrollbar-color: rgb(226 226 226 / 25%) transparent;
+}
+

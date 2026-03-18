@@ -1,0 +1,32 @@
+---
+description: Project Source of Truth (Pinia, Tailwind, performance-first grid)
+alwaysApply: true
+---
+
+# Source of Truth
+
+## State & data flow
+- Use **Pinia** for app state (no ad-hoc global singletons).
+- Keep only a **window** of active rows in memory for large datasets; fetch pages from the service.
+- UI components should not “own” data fetching logic; use **stores + composables**.
+
+## Performance standards
+- For large lists/tables, use **virtual scrolling** (render only visible rows + overscan).
+- Use **server-side** pagination/sorting/filtering; default page size is **20**.
+- When scrolling near bottom, call `fetchNextPage()`; avoid duplicate in-flight requests.
+
+## UI/Styling
+- Prefer **Tailwind utility classes** over inline styles.
+- Allowed exception: small design tokens via CSS variables (e.g. `--ig-bg`, `--ig-fg`).
+- Dark theme base: `#081738`. Light mode accent: `#e2e2e2`.
+
+## Search UX
+- Debounce search input by **300ms**.
+- Provide **predictive suggestions** (type-ahead) and an explicit “no results” empty state.
+- Use **fuzzy matching** for typo tolerance (Fuse.js-style), but **exact matches must win**.
+
+## Boundaries
+- API/service layer lives in `src/services/*` (mock or real).
+- Types live in `src/types/*`.
+- Reusable logic goes in `src/composables/*`.
+
