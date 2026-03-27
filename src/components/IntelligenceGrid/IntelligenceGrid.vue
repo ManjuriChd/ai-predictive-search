@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
+import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/vue";
 import { useIntelligenceGridStore } from "@/stores/intelligenceGrid";
 import type { IntelligenceColumnKey } from "@/types/intelligence";
+import type { SuggestionItem } from "@/types/intelligence";
 import { useDebouncedRef } from "@/composables/useDebouncedRef";
 import { useVirtualWindow } from "@/composables/useVirtualWindow";
 import NoResultsState from "./NoResultsState.vue";
@@ -26,9 +28,7 @@ const {
 
 const rawSearch = ref(q.value);
 const debouncedSearch = useDebouncedRef(rawSearch, 300);
-
-const showSuggestions = ref(false);
-const headerFocused = ref(false);
+const selectedSuggestion = ref<SuggestionItem | null>(null);
 
 watch(
   debouncedSearch,
@@ -47,6 +47,12 @@ watch(
   },
   { flush: "post" },
 );
+
+watch(selectedSuggestion, (s) => {
+  if (!s) return;
+  rawSearch.value = s.value;
+  selectedSuggestion.value = null;
+});
 
 const columns: { key: IntelligenceColumnKey; label: string; right?: boolean }[] =
   [
@@ -78,11 +84,6 @@ function sortIndicator(key: IntelligenceColumnKey) {
 async function onClickSort(key: IntelligenceColumnKey) {
   store.setSort(key);
   await store.refresh();
-}
-
-function onPickSuggestion(value: string) {
-  rawSearch.value = value;
-  showSuggestions.value = false;
 }
 
 function nearBottom(): boolean {
@@ -127,49 +128,45 @@ watch(
           </div>
         </div>
 
-        <div class="relative">
-          <input
-            v-model="rawSearch"
-            type="text"
-            class="w-full rounded-xl border border-[var(--ig-border)] bg-transparent px-3 py-2 text-sm outline-none ring-0 placeholder:text-[var(--ig-muted)] focus:border-[color:var(--ig-accent)]"
-            placeholder="Search models or providers (fuzzy typo-tolerant)…"
-            @focus="
-              headerFocused = true;
-              showSuggestions = true;
-            "
-            @blur="
-              headerFocused = false;
-              setTimeout(() => (showSuggestions = false), 120);
-            "
-            @keydown.escape="showSuggestions = false"
-          />
+        <Combobox v-model="selectedSuggestion" nullable>
+          <div class="relative">
+            <ComboboxInput
+              :display-value="() => rawSearch"
+              class="w-full rounded-xl border border-[var(--ig-border)] bg-transparent px-3 py-2 text-sm outline-none ring-0 placeholder:text-[var(--ig-muted)] focus:border-[color:var(--ig-accent)]"
+              placeholder="Search models or providers (fuzzy typo-tolerant)…"
+              @change="rawSearch = ($event.target as HTMLInputElement).value"
+            />
 
-          <!-- Suggestions -->
-          <div
-            v-if="showSuggestions && headerFocused && (suggestionsLoading || suggestions.length)"
-            class="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-[var(--ig-border)] bg-[var(--ig-bg)] shadow-lg"
-          >
-            <div v-if="suggestionsLoading" class="px-3 py-2 text-xs text-[var(--ig-muted)]">
-              Predicting suggestions…
-            </div>
-            <button
-              v-for="s in suggestions"
-              :key="s.kind + ':' + s.value"
-              class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-white/5"
-              type="button"
-              @mousedown.prevent
-              @click="onPickSuggestion(s.value)"
+            <ComboboxOptions
+              v-if="suggestionsLoading || suggestions.length"
+              class="absolute z-10 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-[var(--ig-border)] bg-[var(--ig-bg)] shadow-lg empty:invisible"
             >
-              <span class="truncate">
-                <span class="mr-2 text-[10px] uppercase tracking-wide text-[var(--ig-muted)]">
-                  {{ s.kind }}
-                </span>
-                {{ s.value }}
-              </span>
-              <span class="text-xs text-[var(--ig-muted)]">Type-ahead</span>
-            </button>
+              <div v-if="suggestionsLoading" class="px-3 py-2 text-xs text-[var(--ig-muted)]">
+                Predicting suggestions…
+              </div>
+              <ComboboxOption
+                v-for="s in suggestions"
+                :key="s.kind + ':' + s.value"
+                :value="s"
+                as="template"
+                v-slot="{ active }"
+              >
+                <li
+                  class="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-sm"
+                  :class="active ? 'bg-white/10' : 'bg-transparent'"
+                >
+                  <span class="truncate">
+                    <span class="mr-2 text-[10px] uppercase tracking-wide text-[var(--ig-muted)]">
+                      {{ s.kind }}
+                    </span>
+                    {{ s.value }}
+                  </span>
+                  <span class="text-xs text-[var(--ig-muted)]">Type-ahead</span>
+                </li>
+              </ComboboxOption>
+            </ComboboxOptions>
           </div>
-        </div>
+        </Combobox>
 
         <!-- Smart summary bar -->
         <div
